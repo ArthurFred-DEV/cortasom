@@ -1,0 +1,24 @@
+{
+  "name": "cortasom",
+  "version": "1.0.0",
+  "description": "Editor de silêncios para áudio no navegador",
+  "scripts": {
+    "test": "tsx --test test/*.test.ts",
+    "dev": "vite",
+    "build": "tsc --noEmit && vite build",
+    "preview": "vite preview"
+  },
+  "type": "module",
+  "devDependencies": {
+    "@types/node": "^22.20.8",
+    "tsx": "4.20.6",
+    "typescript": "~5.9.3",
+    "vite": "7.3.8"
+  },
+  "dependencies": {
+    "@fontsource-variable/dm-sans": "^5.3.1",
+    "@fontsource/ibm-plex-mono": "^5.3.2",
+    "lucide": "^0.577.0"
+  },
+  "private": true
+}

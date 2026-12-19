@@ -23,7 +23,9 @@ A demonstração padrão passa de 24,00 s para **18,65 s**, com cinco cortes. Pa
 | Pausa mínima | Exige uma sequência contínua de silêncio antes de marcar o corte. Aumente para preservar pausas curtas. |
 | Margem do corte | Preserva um intervalo ao lado de cada trecho audível. Uma margem de 80 ms mantém até 160 ms em uma pausa interna. |
 
-As setas esquerda e direita percorrem a versão ativa em passos de um segundo. **Home** volta ao início. Clique no nível de zoom para ver a faixa inteira.
+As setas esquerda e direita percorrem a versão ativa em passos de um segundo. **Home** volta ao início. Clique no nível de zoom para ver a faixa inteira. Arraste cada controle giratório para cima ou para baixo para mudar o valor, use os botões − e + para ajustes finos ou navegue pelo teclado.
+
+Na faixa estéreo, **L** mostra o canal esquerdo e **R** o direito. **M** identifica a faixa mono. Passe o mouse sobre a onda para ver o tempo original e, nas regiões laranja, a duração dos cortes.
 
 ## Executar localmente
 

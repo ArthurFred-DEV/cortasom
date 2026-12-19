@@ -2,9 +2,9 @@ import '@fontsource-variable/dm-sans'
 import '@fontsource/ibm-plex-mono/latin-500.css'
 import './styles.css'
 import {
-  createIcons, ShieldCheck, Keyboard, FolderOpen, Download, AudioLines, ZoomIn, ZoomOut,
-  SkipBack, Play, Pause, Scissors, Volume2, VolumeX, SlidersHorizontal, RotateCcw,
-  ChartNoAxesColumn, ArrowUpRight, LockKeyhole, X,
+  createIcons, Keyboard, FolderOpen, Download, AudioLines, ZoomIn, ZoomOut,
+  SkipBack, Play, Pause, Scissors, Volume2, VolumeX, RotateCcw,
+  LockKeyhole, X,
 } from 'lucide'
 import {
   analyze, defaults, detect, plan, RATE, toOutput, toSource,
@@ -16,9 +16,9 @@ import { Timeline, seconds, time } from './timeline'
 import { wav } from './wav'
 
 createIcons({ icons: {
-  ShieldCheck, Keyboard, FolderOpen, Download, AudioLines, ZoomIn, ZoomOut,
-  SkipBack, Play, Pause, Scissors, Volume2, VolumeX, SlidersHorizontal, RotateCcw,
-  ChartNoAxesColumn, ArrowUpRight, LockKeyhole, X,
+  Keyboard, FolderOpen, Download, AudioLines, ZoomIn, ZoomOut,
+  SkipBack, Play, Pause, Scissors, Volume2, VolumeX, RotateCcw,
+  LockKeyhole, X,
 } })
 
 const byId = <T extends HTMLElement = HTMLElement>(id: string) => document.getElementById(id) as T
@@ -51,7 +51,7 @@ function sourceFrame() {
 function tick() {
   const frame = player.frame
   timeline.move(player.edited ? toSource(edit, frame) : frame)
-  byId('position').textContent = time(frame)
+  byId('position').textContent = time(frame, 2)
   if (player.playing) animation = requestAnimationFrame(tick)
 }
 
@@ -63,7 +63,7 @@ function updateTransport() {
   button('play').classList.toggle('playing', player.playing)
   button('original').setAttribute('aria-pressed', String(!player.edited))
   button('edited').setAttribute('aria-pressed', String(player.edited))
-  byId('duration').textContent = time(player.length)
+  byId('duration').textContent = time(player.length, 2)
   tick()
 }
 
@@ -90,6 +90,9 @@ function setMode(edited: boolean) {
 
 function paintRange(range: HTMLInputElement) {
   const percentage = (Number(range.value) - Number(range.min)) / (Number(range.max) - Number(range.min))
+  if (range.parentElement?.classList.contains('dial')) {
+    range.parentElement.style.setProperty('--turn', (percentage * 270 - 135) + 'deg')
+  }
   range.style.setProperty('--fill', 100 * percentage + '%')
 }
 
@@ -108,8 +111,8 @@ function applyEdit(newFile = false) {
   const removed = audio.length - edit.length
   const percent = (removed / audio.length * 100).toLocaleString('pt-BR', { maximumFractionDigits: 1 })
   byId('saving').textContent = removed ? '−' + percent + '%' : '0%'
-  byId('before').textContent = time(audio.length)
-  byId('after').textContent = time(edit.length)
+  byId('before').textContent = time(audio.length, 2)
+  byId('after').textContent = time(edit.length, 2)
   byId('bar').style.width = edit.length / audio.length * 100 + '%'
   byId('stats').textContent = cuts.length
     ? cuts.length + (cuts.length === 1 ? ' corte' : ' cortes') + ' · −' + seconds(removed)
@@ -138,6 +141,9 @@ function load(buffer: AudioBuffer, filename?: string) {
   byId('filename').textContent = byId('filename').title = name
   byId('demo').hidden = Boolean(filename)
   byId('load-demo').hidden = !filename
+  const lanes = byId('lanes')
+  lanes.firstElementChild!.textContent = audio.numberOfChannels === 1 ? 'M' : 'L'
+  byId('right-channel').hidden = audio.numberOfChannels === 1
   byId('format').textContent = '44,1 kHz · ' + (audio.numberOfChannels === 1 ? 'Mono' : 'Estéreo')
   detectCuts(true)
 }
@@ -214,7 +220,51 @@ document.querySelectorAll<HTMLButtonElement>('.close').forEach(el => {
   el.onclick = () => el.closest('dialog')?.close()
 })
 
+// Keep the native range (keyboard, screen readers, min/max/step).
+// Drag anywhere on its face, or pick an absolute value on the outer scale.
+function connectDial(range: HTMLInputElement) {
+  const low = Number(range.min)
+  const span = Number(range.max) - low
+  let drag: {id:number, x:number, y:number, initial:number, moved:boolean} | undefined
+  function set(value: number) {
+    const prev = range.value
+    range.value = String(value)
+    if (range.value !== prev) range.dispatchEvent(new Event('input', {bubbles:true}))
+  }
+  // Some touch browsers also start a native horizontal drag, even when
+  // pointerdown was canceled. Keep a single gesture owner on this input.
+  range.addEventListener('touchstart', e => e.preventDefault(), {passive:false})
+  range.onpointerdown = e => {
+    if (e.button !== 0 || drag) return
+    e.preventDefault()
+    range.focus({preventScroll:true})
+    range.setPointerCapture(e.pointerId)
+    drag = {id:e.pointerId, x:e.clientX, y:e.clientY, initial:range.valueAsNumber, moved:false}
+  }
+  range.onpointermove = e => {
+    if (!drag || drag.id !== e.pointerId) return
+    const distance = (drag.y - e.clientY) + (e.clientX - drag.x)
+    if (!drag.moved && Math.abs(distance) < 3) return
+    drag.moved = true
+    set(drag.initial + distance * span / 150)
+  }
+  range.onpointerup = e => {
+    if (!drag || drag.id !== e.pointerId || drag.moved) return
+    const box = range.getBoundingClientRect()
+    const dx = e.clientX - box.left - box.width/2
+    const dy = e.clientY - box.top - box.height/2
+    if (Math.hypot(dx,dy) < box.width * .2) return
+    const angle = Math.atan2(dx, -dy) * 180 / Math.PI
+    if (Math.abs(angle) <= 145) set(low + (angle + 135) / 270 * span)
+  }
+  range.onlostpointercapture = () => { drag = undefined }
+  document.querySelectorAll<HTMLButtonElement>('[data-control="' + range.id + '"]').forEach(b => {
+    b.onclick = () => set(range.valueAsNumber + Number(b.dataset.step) * Number(range.step))
+  })
+}
+
 for (const key of keys) {
+  connectDial(input(key))
   input(key).oninput = () => {
     settings[key] = Number(input(key).value)
     detectCuts()

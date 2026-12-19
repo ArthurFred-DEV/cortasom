@@ -14,6 +14,16 @@ test('RMS is evaluated before channel mixing, including anti-phase stereo', () =
   assert.deepEqual(detect(analyze([signal(200), b], 1000), options), [])
 })
 
+test('the visual envelope preserves left and right peaks independently', () => {
+  const left = signal(20, 0).fill(-0.75, 0, 10)
+  const right = signal(20, 0).fill(0.25, 10)
+  const a = analyze([left, right], 1000)
+  assert.deepEqual([...a.channelPeaks[0]], [0.75, 0])
+  assert.deepEqual([...a.channelPeaks[1]], [0, 0.25])
+  assert.deepEqual([...a.peaks], [0.75, 0.25])
+  assert.equal(analyze([left], 1000).channelPeaks.length, 1)
+})
+
 test('a partial final window uses its actual sample count', () => {
   const a = analyze([signal(11, 0.5)], 1000)
   assert.equal(a.rms.length, 2)

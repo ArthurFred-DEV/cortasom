@@ -8,6 +8,7 @@ export type Analysis = {
   window: number
   rms: Float32Array
   peaks: Float32Array
+  channelPeaks: Float32Array[]
 }
 
 export const RATE = 44_100
@@ -22,7 +23,9 @@ export function analyze(channels: Float32Array[], rate: number): Analysis {
   const window = Math.round(rate / 100)
   const rms = new Float32Array(Math.ceil(length / window))
   const peaks = new Float32Array(rms.length)
-  for (const samples of channels) {
+  // Reuse the same 10 ms pass to draw each channel independently.
+  const channelPeaks = channels.map(() => new Float32Array(rms.length))
+  for (const [channel, samples] of channels.entries()) {
     for (let i = 0; i < rms.length; i++) {
       const start = i * window
       const end = Math.min(length, start + window)
@@ -34,10 +37,11 @@ export function analyze(channels: Float32Array[], rate: number): Analysis {
         peak = Math.max(peak, Math.abs(x))
       }
       rms[i] = Math.max(rms[i], Math.sqrt(power / (end - start)))
+      channelPeaks[channel][i] = peak
       peaks[i] = Math.max(peaks[i], peak)
     }
   }
-  return { rate, length, window, rms, peaks }
+  return { rate, length, window, rms, peaks, channelPeaks }
 }
 
 export function detect(a: Analysis, settings: Settings): Region[] {

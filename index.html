@@ -3,110 +3,133 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <meta name="theme-color" content="#f6f6fa">
+  <meta name="theme-color" content="#e9e7de">
   <meta name="description" content="Detecte pausas, escute os cortes e exporte o áudio em WAV. Tudo no seu navegador.">
   <link rel="icon" href="./brand.svg" type="image/svg+xml">
   <title>CortaSom · Editor de silêncios</title>
 </head>
 <body>
-  <header>
-    <div class="wrap nav">
-      <div class="brand"><img src="./brand.svg" width="36" height="36" alt="">CortaSom</div>
-      <div class="local" title="O áudio nunca sai deste navegador."><i data-lucide="shield-check"></i> Processamento local</div>
-      <button class="quiet" id="help" aria-label="Atalhos de teclado e ajuda"><i data-lucide="keyboard"></i><span>Atalhos</span></button>
-    </div>
-  </header>
-
   <main class="wrap">
-    <div class="title">
-      <div>
+    <header>
+      <div class="identity">
+        <div class="brand"><img src="./brand.svg" width="49" height="42" alt="">CortaSom</div>
         <h1>Editor de silêncios</h1>
-        <p>Remova pausas longas e mantenha o ritmo da gravação.</p>
       </div>
+      <button class="quiet" id="help" aria-label="Atalhos de teclado e ajuda"><i data-lucide="keyboard"></i><span>Atalhos</span></button>
       <div class="actions">
         <input type="file" hidden id="file" accept="audio/*,.wav,.mp3,.m4a,.ogg,.flac,.aac,.webm">
         <button class="outline" id="open"><i data-lucide="folder-open"></i>Importar áudio</button>
         <button class="primary" id="save"><i data-lucide="download"></i>Exportar WAV</button>
       </div>
-    </div>
+    </header>
     <div id="notice" role="status" hidden></div>
-    <section class="card editor" aria-label="Linha do tempo">
-      <div class="filebar">
-        <div class="file-icon"><i data-lucide="audio-lines"></i></div>
-        <div class="file-info">
-          <div><h2 id="filename">Intervalos.wav</h2><span id="demo">DEMO</span></div>
-          <span id="format">44,1 kHz · Estéreo</span>
-        </div>
-        <div class="legend"><b></b>Áudio <b></b>Cortes</div>
-        <div class="zoom">
-          <button id="minus" class="icon" title="Afastar" aria-label="Afastar"><i data-lucide="zoom-out"></i></button>
-          <button id="fit" class="icon" title="Ver toda a faixa" aria-label="Ver toda a faixa">1×</button>
-          <button id="plus" class="icon" title="Aproximar" aria-label="Aproximar"><i data-lucide="zoom-in"></i></button>
-        </div>
-      </div>
-      <div class="wave" id="wave">
-        <canvas id="plot" aria-hidden="true"></canvas>
-        <div id="cursor"></div>
-        <input id="seek" type="range" min="0" step="1" value="0" aria-label="Navegar pelo tempo original">
-      </div>
-      <div class="transport">
-        <div class="playback">
-          <button class="icon" id="rewind" aria-label="Voltar ao início" title="Voltar ao início"><i data-lucide="skip-back"></i></button>
-          <button id="play" aria-label="Reproduzir" title="Reproduzir">
-            <i data-lucide="play"></i><i data-lucide="pause"></i>
-          </button>
-          <div class="clock"><span id="position">00:00.0</span> <span class="divider">/</span> <span id="duration"></span></div>
-        </div>
-        <div class="modes" role="group" aria-label="Ouvir versão">
-          <button id="original" aria-pressed="false">Original</button>
-          <button id="edited" aria-pressed="true"><i data-lucide="scissors"></i>Editado</button>
-        </div>
-        <div class="volume">
-          <button class="icon" id="mute" title="Silenciar" aria-label="Silenciar"><i data-lucide="volume-2"></i><i data-lucide="volume-x"></i></button>
-          <input type="range" min="0" max="100" value="85" id="volume" aria-label="Volume">
-        </div>
-      </div>
-    </section>
-
-    <div class="panels">
-      <section class="card tuning">
-        <div class="section-heading">
-          <h2><i data-lucide="sliders-horizontal"></i>Detecção de silêncio</h2>
-          <button id="reset" class="quiet"><i data-lucide="rotate-ccw"></i>Redefinir</button>
-        </div>
-        <div class="options">
-          <div class="option">
-            <label for="threshold">Limiar de volume</label>
-            <input type="range" id="threshold" min="-65" max="-10" step="1" value="-36">
-            <output for="threshold"></output>
+    <div class="deck">
+      <section class="editor" aria-label="Linha do tempo">
+        <div class="display">
+          <div class="filebar">
+            <div class="file-icon"><i data-lucide="audio-lines"></i></div>
+            <div class="file-info">
+              <div><h2 id="filename">Intervalos.wav</h2><span id="demo">DEMO</span></div>
+              <span id="format">44,1 kHz · Estéreo</span>
+            </div>
+            <div class="legend"><b></b>Áudio <b></b>Cortes</div>
+            <div class="zoom">
+              <button id="minus" class="icon" title="Afastar" aria-label="Afastar"><i data-lucide="zoom-out"></i></button>
+              <button id="fit" class="icon" title="Ver toda a faixa" aria-label="Ver toda a faixa">1×</button>
+              <button id="plus" class="icon" title="Aproximar" aria-label="Aproximar"><i data-lucide="zoom-in"></i></button>
+            </div>
           </div>
-          <div class="option">
-            <label for="minimumMs">Pausa mínima</label>
-            <input type="range" id="minimumMs" min="100" max="2000" step="25" value="500">
-            <output for="minimumMs"></output>
+          <div class="tracks">
+            <div id="lanes" aria-hidden="true"><span>L</span><span id="right-channel">R</span></div>
+            <div class="wave" id="wave">
+              <canvas id="plot" aria-hidden="true"></canvas>
+              <div id="cursor"></div>
+              <output id="probe" aria-hidden="true" hidden></output>
+              <input id="seek" type="range" min="0" step="1" value="0" aria-label="Navegar pelo tempo original">
+            </div>
           </div>
-          <div class="option">
-            <label for="marginMs">Margem do corte</label>
-            <input type="range" id="marginMs" min="0" max="300" step="10" value="80">
-            <output for="marginMs"></output>
+        </div>
+        <div class="transport">
+          <div class="playback">
+            <button class="icon" id="rewind" aria-label="Voltar ao início" title="Voltar ao início"><i data-lucide="skip-back"></i></button>
+            <button id="play" aria-label="Reproduzir" title="Reproduzir">
+              <i data-lucide="play"></i><i data-lucide="pause"></i>
+            </button>
+            <div class="clock"><span id="position">00:00.00</span> <span class="divider">/</span> <span id="duration"></span></div>
+          </div>
+          <div class="modes" role="group" aria-label="Ouvir versão">
+            <button id="original" aria-pressed="false">Original</button>
+            <button id="edited" aria-pressed="true">Editado</button>
+          </div>
+          <div class="volume">
+            <button class="icon" id="mute" title="Silenciar" aria-label="Silenciar"><i data-lucide="volume-2"></i><i data-lucide="volume-x"></i></button>
+            <input type="range" min="0" max="100" value="85" id="volume" aria-label="Volume">
           </div>
         </div>
       </section>
 
-      <section class="card summary">
-        <div class="section-heading">
-          <h2><i data-lucide="chart-no-axes-column"></i>Resultado</h2>
-          <span id="saving"></span>
-        </div>
-        <div class="compare">
-          <div>Original <div class="meter"><div></div></div> <span id="before"></span></div>
-          <div>Editado <div class="meter"><div id="bar"></div></div> <span id="after"></span></div>
-        </div>
-        <div class="review">
-          <span id="stats" aria-live="polite"></span>
-          <button class="link" id="review">Revisar cortes<i data-lucide="arrow-up-right"></i></button>
-        </div>
-      </section>
+      <div class="panels">
+        <section class="tuning">
+          <div class="section-heading">
+            <h2>Detecção de silêncio</h2>
+            <button id="reset" class="quiet"><i data-lucide="rotate-ccw"></i>Redefinir</button>
+          </div>
+          <div class="options">
+            <div class="option">
+              <label for="threshold">Limiar de volume</label>
+              <div class="dial">
+                <span class="face" aria-hidden="true"></span>
+                <input type="range" id="threshold" min="-65" max="-10" step="1" value="-36" aria-describedby="dial-guide">
+              </div>
+              <div class="value">
+                <button data-control="threshold" data-step="-1" aria-label="Diminuir limiar de volume">−</button>
+                <output for="threshold"></output>
+                <button data-control="threshold" data-step="1" aria-label="Aumentar limiar de volume">+</button>
+              </div>
+            </div>
+            <div class="option">
+              <label for="minimumMs">Pausa mínima</label>
+              <div class="dial">
+                <span class="face" aria-hidden="true"></span>
+                <input type="range" id="minimumMs" min="100" max="2000" step="25" value="500" aria-describedby="dial-guide">
+              </div>
+              <div class="value">
+                <button data-control="minimumMs" data-step="-1" aria-label="Diminuir pausa mínima">−</button>
+                <output for="minimumMs"></output>
+                <button data-control="minimumMs" data-step="1" aria-label="Aumentar pausa mínima">+</button>
+              </div>
+            </div>
+            <div class="option">
+              <label for="marginMs">Margem do corte</label>
+              <div class="dial">
+                <span class="face" aria-hidden="true"></span>
+                <input type="range" id="marginMs" min="0" max="300" step="10" value="80" aria-describedby="dial-guide">
+              </div>
+              <div class="value">
+                <button data-control="marginMs" data-step="-1" aria-label="Diminuir margem do corte">−</button>
+                <output for="marginMs"></output>
+                <button data-control="marginMs" data-step="1" aria-label="Aumentar margem do corte">+</button>
+              </div>
+            </div>
+          </div>
+          <p class="sr" id="dial-guide">Arraste para cima ou para baixo, ou use as setas do teclado.</p>
+        </section>
+
+        <section class="summary">
+          <div class="section-heading">
+            <h2>Duração da faixa</h2>
+            <span id="saving"></span>
+          </div>
+          <div class="compare">
+            <div>Original <div class="meter"><div></div></div> <span id="before"></span></div>
+            <div>Editado <div class="meter"><div id="bar"></div></div> <span id="after"></span></div>
+          </div>
+          <div class="review">
+            <span id="stats" aria-live="polite"></span>
+            <button class="outline" id="review"><i data-lucide="scissors"></i>Revisar cortes</button>
+          </div>
+        </section>
+      </div>
     </div>
     <footer>
       <span><i data-lucide="lock-keyhole"></i>Seus arquivos ficam neste dispositivo.</span>
@@ -121,8 +144,8 @@
       <button class="icon close" aria-label="Fechar"><i data-lucide="x"></i></button>
     </div>
     <p>Importe um áudio ou arraste o arquivo para a página. Use uma faixa mono ou estéreo de até 48 MB e 5 minutos, em um formato aceito pelo navegador.</p>
-    <p>O <strong>limiar</strong> define o volume abaixo do qual o som é considerado silêncio. Aumente o valor para detectar mais pausas. A <strong>pausa mínima</strong> evita cortes muito curtos. A <strong>margem</strong> preserva um pouco do silêncio ao lado de cada som.</p>
-    <p>A régua sempre mostra o tempo original. Em <strong>Editado</strong>, o cursor pula as áreas em laranja e o relógio indica o tempo após os cortes. Clique na onda para navegar. A exportação usa a versão editada em WAV de 16 bits, independentemente do volume de reprodução.</p>
+    <p>Arraste os controles para cima ou para baixo, ou use os botões − e +. O <strong>limiar</strong> define o volume abaixo do qual o som é considerado silêncio. Aumente o valor para detectar mais pausas. A <strong>pausa mínima</strong> evita cortes muito curtos. A <strong>margem</strong> preserva um pouco do silêncio ao lado de cada som.</p>
+    <p>A régua sempre mostra o tempo original. Em estéreo, a onda de cima corresponde ao canal esquerdo e a de baixo ao direito. Em <strong>Editado</strong>, o cursor pula as áreas em laranja e o relógio indica o tempo após os cortes. Clique na onda para navegar. A exportação usa a versão editada em WAV de 16 bits, independentemente do volume de reprodução.</p>
     <h3>Atalhos</h3>
     <dl>
       <div><dt>Reproduzir ou pausar</dt><dd><kbd>Espaço</kbd></dd></div>
